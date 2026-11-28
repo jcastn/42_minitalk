@@ -7,22 +7,22 @@ static void	alloc_dyntab(void)
 {
 	if (g_tab.size != 0)
 		free(g_tab.data);
-	g_tab.size = 4;
+	g_tab.size = 64;
 	g_tab.data = ft_calloc(g_tab.size, sizeof(char));
 	g_tab.count = 0;
+	g_tab.bit_count = 0;
+	g_tab.byte = 0;
 }
 
 static void	signal_handler(int signum, siginfo_t *info, void *context)
 {
-	int		pos;
-	pid_t	pid_client;
-
 	(void)context;
-	(void)info;
-	pos = g_tab.count;
-	g_tab.data[pos] = (g_tab.data[pos] << 1) | (signum == SIGUSR2);
-	pid_client = info->si_pid;
-	kill(pid_client, SIGUSR1);
+	g_tab.byte = (g_tab.byte << 1) | (signum == SIGUSR2);
+	g_tab.bit_count++;
+	if (info && info->si_pid > 0)
+	{
+		kill(info->si_pid, SIGUSR1);
+	}
 }
 
 static void	init_server(void)
@@ -39,23 +39,23 @@ static void	init_server(void)
 
 int	main(void)
 {
-	int		i;
-
 	ft_printf("MiniTalk Server (PID : %d)\n", getpid());
 	init_server();
 	while (1)
 	{
-		i = 0;
-		while (i < 8)
-		{
+		g_tab.byte = 0;
+		g_tab.bit_count = 0;
+		while (g_tab.bit_count < 8)
 			pause();
-			i++;
-		}
-		if (g_tab.count >= g_tab.size - 1)
+		if (g_tab.count >= g_tab.size)
 		{
 			g_tab.data = ft_realloc(g_tab.data, g_tab.size, g_tab.size * 2);
+			ft_printf("realloc on %d bytes\n", g_tab.size);
+			if (!g_tab.data)
+				return (1);
 			g_tab.size *= 2;
 		}
+		g_tab.data[g_tab.count] = g_tab.byte;
 		if (g_tab.data[g_tab.count] == '\0')
 		{
 			ft_printf("%s\n", g_tab.data);

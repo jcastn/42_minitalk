@@ -5,8 +5,11 @@ static volatile sig_atomic_t	g_ack;
 
 static void	send_bit(int bit, pid_t pid_server)
 {
+	int	try_count;
+
 	g_ack = 0;
-	while (!g_ack)
+	try_count = 0;
+	while (!g_ack && try_count < 20)
 	{
 		if (bit == 0)
 			kill(pid_server, SIGUSR1);
@@ -14,18 +17,25 @@ static void	send_bit(int bit, pid_t pid_server)
 			kill(pid_server, SIGUSR2);
 		usleep(10 * 1000);
 		if (g_ack)
+		{
 			ft_printf(" OK\n");
+			return ;
+		}
 		else
+		{
 			ft_printf(" X");
+			try_count++;
+		}
 	}
+	exit(1);
 }
 
 static void	ack_handler(int signum, siginfo_t *info, void *context)
 {
 	(void)context;
-	(void)info;
 	(void)signum;
-	g_ack = 1;
+	if (info->si_pid > 0)
+		g_ack = 1;
 }
 
 static void	init_ack_handler(void)
@@ -57,6 +67,7 @@ static void	send_string(char *str, pid_t pid_server)
 			send_bit(bit, pid_server);
 			j--;
 		}
+		usleep(10 * 100);
 		i++;
 	}
 }
@@ -76,6 +87,7 @@ int	main(int argc, char **argv)
 		return (0);
 	}
 	pid_server = atoi(argv[1]);
-	send_string(argv[2], pid_server);
+	if (pid_server > 0)
+		send_string(argv[2], pid_server);
 	return (0);
 }

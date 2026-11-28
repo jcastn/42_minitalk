@@ -9,9 +9,11 @@
 
 typedef struct s_dyntab
 {
-	char	*data;
-	size_t	size;
-	size_t	count;
+	char					*data;
+	size_t					size;
+	size_t					count;
+	volatile sig_atomic_t	bit_count;
+	volatile sig_atomic_t	byte;
 }	t_dyntab;
 
 #endif
